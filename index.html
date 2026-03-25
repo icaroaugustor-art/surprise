@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Câmera Espelho</title>
+    <style>
+        /* Removemos todas as margens e deixamos o fundo preto */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #000;
+            overflow: hidden; /* Evita rolagem da tela */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: white;
+        }
+
+        /* O vídeo ocupa 100% do espaço, cortando as sobras (como no app do iPhone) */
+        #cameraView {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            /* Inverte a imagem horizontalmente para dar efeito de "espelho" (selfie) */
+            transform: scaleX(-1);
+        }
+
+        /* Mensagem de erro oculta por padrão */
+        #mensagemErro {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 
+      autoplay: Inicia o vídeo automaticamente
+      playsinline: Essencial para iOS (iPhone) para não abrir o player de vídeo do sistema em tela cheia
+      muted: Evita microfonia e problemas de autoplay em alguns navegadores
+    -->
+    <video id="cameraView" autoplay playsinline muted></video>
+    
+    <div id="mensagemErro">
+        Não foi possível acessar a câmera.<br>
+        Por favor, verifique se você concedeu permissão.
+    </div>
+
+    <script>
+        // Função que solicita e inicia a câmera
+        async function iniciarCamera() {
+            const video = document.getElementById('cameraView');
+            const mensagemErro = document.getElementById('mensagemErro');
+
+            // Configuração para forçar a câmera frontal ("user")
+            const constraints = {
+                video: {
+                    facingMode: "user" 
+                },
+                audio: false // Não precisamos do microfone
+            };
+
+            try {
+                // Solicita acesso à câmera ao navegador
+                const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                
+                // Conecta o fluxo da câmera ao elemento de vídeo na tela
+                video.srcObject = stream;
+            } catch (erro) {
+                console.error("Erro ao acessar a câmera: ", erro);
+                
+                // Esconde o vídeo e mostra a mensagem de erro
+                video.style.display = 'none';
+                mensagemErro.style.display = 'block';
+
+                // Personaliza a mensagem dependendo do erro
+                if (erro.name === 'NotAllowedError' || erro.name === 'PermissionDeniedError') {
+                    mensagemErro.innerHTML = "Permissão negada.<br>Você precisa permitir o acesso à câmera no seu navegador.";
+                } else if (erro.name === 'NotFoundError' || erro.name === 'DevicesNotFoundError') {
+                    mensagemErro.innerHTML = "Nenhuma câmera foi encontrada neste dispositivo.";
+                }
+            }
+        }
+
+        // Tenta iniciar a câmera assim que a página terminar de carregar
+        window.addEventListener('load', iniciarCamera);
+    </script>
+</body>
+</html>
